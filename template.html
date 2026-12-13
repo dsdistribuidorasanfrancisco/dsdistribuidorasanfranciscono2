@@ -1118,6 +1118,18 @@ h1, h2, h3, h4, .section-title, .nav-logo { font-family: "Plus Jakarta Sans", sa
 .add-address-form { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 1.2rem; margin-top: 1rem; display: none; }
 .add-address-form.open { display: block; animation: fadeIn 0.2s ease; }
 @media(max-width:600px){ .client-profile-bar { flex-direction: column; text-align: center; } }
+/* Colores mayorista */
+.tm-mayor,#shopSubMayor{--tm:var(--lb-mayor,#dc2626);--tmt:var(--lb-mayor-t,#fff)}
+.tm-media_docena,#shopSubMediaDoc{--tm:var(--lb-media_docena,#facc15);--tmt:var(--lb-media_docena-t,#422006)}
+.tm-docena,#shopSubDocena{--tm:var(--lb-docena,#2563eb);--tmt:var(--lb-docena-t,#fff)}
+.tm-fardo,#shopSubFardo{--tm:var(--lb-fardo,#16a34a);--tmt:var(--lb-fardo-t,#fff)}
+#shopSubBtns .shop-price-btn,.mayoreo-tipo-btn[class*=' tm-']{background:var(--tm);color:var(--tmt);border-color:transparent;background-origin:border-box}
+#shopSubBtns .shop-price-btn.active,.mayoreo-tipo-btn[class*=' tm-'].active{outline:3px solid #111827;outline-offset:2px}
+.tm-tag{display:table;background:var(--tm);color:var(--tmt);border-radius:100px;padding:0.15rem 0.6rem;font-size:0.72rem;font-weight:700;margin-top:0.2rem}
+#pdFardoInfo2,#pdExtraInfo2{background:var(--tm)!important;color:var(--tmt)!important;border-radius:100px;padding:0.2rem 0.8rem;width:fit-content}
+#pdFardoInfo2{--tm:var(--lb-fardo,#16a34a);--tmt:var(--lb-fardo-t,#fff)}
+#pdExtraInfo2{--tm:var(--lb-mayor,#dc2626);--tmt:var(--lb-mayor-t,#fff)}
+html.grad-mode .add-cart-btn,html.grad-mode .btn-primary,html.grad-mode .btn-save,html.grad-mode .checkout-btn,html.grad-mode .shop-price-btn.active,html.grad-mode .pd-btn-cart2{background-image:var(--gradient-primary)}
 </style>
   <!-- Favicon (logo pequeño en la pestaña) -->
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -1733,7 +1745,13 @@ function deleteCustomPalette(id){
   toast("Paleta eliminada","success");
 }
 
+const LABEL_DEF={mayor:["MAYOR","#dc2626","#f97316"],media_docena:["½ DOC","#facc15","#fb923c"],docena:["DOC","#2563eb","#06b6d4"],fardo:["FARDO","#16a34a","#84cc16"]};
+function getLabel(k){const d=LABEL_DEF[k];return Object.assign({c1:d[1],c2:d[2],grad:false},(storeSettings.labelColors||{})[k]||{});}
+function labelBg(v){return v.grad?`linear-gradient(135deg, ${v.c1}, ${v.c2})`:v.c1;}
+function labelFg(v){const l=c=>{const n=parseInt(c.slice(1),16);return .299*(n>>16)+.587*(n>>8&255)+.114*(n&255);};return (v.grad?(l(v.c1)+l(v.c2))/2:l(v.c1))>150?"#1f1300":"#ffffff";}
+function applyLabelColors(){const r=document.documentElement.style;Object.keys(LABEL_DEF).forEach(k=>{const v=getLabel(k);r.setProperty("--lb-"+k,labelBg(v));r.setProperty("--lb-"+k+"-t",labelFg(v));});}
 function applyTheme(theme){
+  applyLabelColors();
   const t=Object.assign({},THEME_DEFAULTS,storeSettings.theme||{},theme||{});
   const bg=hexToRgba(t.bg,t.bgAlpha), surface=hexToRgba(t.surface,t.surfaceAlpha), dark=hexToRgba(t.dark,t.darkAlpha),
         textMuted=hexToRgba(t.textMuted,t.textMutedAlpha), accent=hexToRgba(t.accent,t.accentAlpha), accent2=hexToRgba(t.accent2,t.accent2Alpha);
@@ -1745,8 +1763,10 @@ function applyTheme(theme){
   root.setProperty("--text-muted",textMuted);
   root.setProperty("--accent",accent);
   root.setProperty("--accent2",accent2);
-  root.setProperty("--gradient-primary",`linear-gradient(135deg, ${accent} 0%, ${accent2} 100%)`);
-  root.setProperty("--gradient-secondary",`linear-gradient(135deg, ${accent} 0%, ${accent2} 100%)`);
+  const grad=`linear-gradient(135deg, ${accent} 0%, ${t.gradient===false?accent:accent2} 100%)`;
+  root.setProperty("--gradient-primary",grad);
+  root.setProperty("--gradient-secondary",grad);
+  document.documentElement.classList.toggle("grad-mode", t.gradient===true);
   document.documentElement.classList.toggle("neon-mode", !!t.neonEnabled);
 }
 
@@ -1967,7 +1987,7 @@ function renderShop(){
       "<div class='product-img-wrap' onclick='openProductDetail("+p.id+")' style='cursor:pointer'>"+
         (img?"<img src='"+img+"' alt='"+p.name+"' loading='lazy' onerror=\"this.style.display='none';this.nextElementSibling.style.display='flex'\"><div class='product-img-placeholder' style='display:none'>🖼<span>Sin imagen</span></div>":"<div class='product-img-placeholder'>🖼<span>Sin imagen</span></div>")+
         "<div class='status-dot "+(avail?"available":"unavailable")+"'></div>"+
-        (tieneEspecial?"<div style='position:absolute;top:0.8rem;left:0.8rem;background:var(--orange);color:#fff;border-radius:100px;padding:0.2rem 0.6rem;font-size:0.7rem;font-weight:700;'>"+(({...PRECIO_TIPOS,...MAYOREO_SUB_TIPOS})[mayoreoTipo]||{icon:'🏪',label:'Mayoristas'}).icon+" "+(({...PRECIO_TIPOS,...MAYOREO_SUB_TIPOS})[mayoreoTipo]||{icon:'🏪',label:'Mayoristas'}).label+"</div>":"")+
+        (tieneEspecial?"<div class='tm-"+mayoreoTipo+"' style='position:absolute;top:0.8rem;left:0.8rem;background:var(--tm,var(--orange));color:var(--tmt,#fff);border-radius:100px;padding:0.2rem 0.6rem;font-size:0.7rem;font-weight:700;'>"+(({...PRECIO_TIPOS,...MAYOREO_SUB_TIPOS})[mayoreoTipo]||{icon:'🏪',label:'Mayoristas'}).icon+" "+(({...PRECIO_TIPOS,...MAYOREO_SUB_TIPOS})[mayoreoTipo]||{icon:'🏪',label:'Mayoristas'}).label+"</div>":"")+
         (tieneOferta?"<div style='position:absolute;top:0.8rem;left:0.8rem;background:var(--red);color:#fff;border-radius:100px;padding:0.2rem 0.6rem;font-size:0.7rem;font-weight:700;'>🏷️ OFERTA</div>":"")+
       "</div>"+
       "<div class='product-info'>"+
@@ -1980,13 +2000,12 @@ function renderShop(){
             (tieneEspecial?"<div style='font-size:0.8rem;color:var(--text-muted);text-decoration:line-through'>Q"+p.price.toFixed(2)+"</div>":"")+
             (tieneOferta?"<div style='font-size:0.8rem;color:var(--text-muted);text-decoration:line-through'>Q"+p.price.toFixed(2)+"</div>":"")+
             "<div class='product-price' style='"+(tieneOferta?"color:var(--red)":"")+"'>Q"+precio.toFixed(2)+"</div>"+
-            (mayoreoTipo==="fardo"&&parseFloat(p.precio_fardo)>0&&(parseInt(p.unidades_fardo,10)||0)>0?"<div style='font-size:0.72rem;color:var(--orange);font-weight:700'>🎁 FARDO "+parseInt(p.unidades_fardo,10)+"UDS</div>":"")+
-            (mayoreoTipo==="mayor"&&parseFloat(p.precio_mayor)>0&&(parseInt(p.unidades_mayor,10)||0)>0?"<div style='font-size:0.72rem;color:var(--orange);font-weight:700'>📦 "+parseInt(p.unidades_mayor,10)+"UDS</div>":"")+
+            (mayoreoTipo==="fardo"&&parseFloat(p.precio_fardo)>0&&(parseInt(p.unidades_fardo,10)||0)>0?"<div class='tm-tag tm-fardo'>🎁 FARDO "+parseInt(p.unidades_fardo,10)+"UDS</div>":"")+
+            (mayoreoTipo==="mayor"&&parseFloat(p.precio_mayor)>0&&(parseInt(p.unidades_mayor,10)||0)>0?"<div class='tm-tag tm-mayor'>📦 "+parseInt(p.unidades_mayor,10)+"UDS</div>":"")+
             "<div class='product-stock-label'>"+(avail?"Stock: "+p.stock:"Agotado")+"</div>"+
           "</div>"+
           "<div class='product-card-actions'>"+
             "<button class='add-cart-btn' onclick='addToCart("+p.id+")' "+(avail?"":"disabled")+">+ Agregar</button>"+
-            "<button class='share-product-btn' onclick='shareProduct("+p.id+",event)' title='Compartir'>🔗 Compartir</button>"+
           "</div>"+
         "</div>"+
       "</div>"+
@@ -2100,10 +2119,10 @@ function renderCart(){
         "<div class='cart-item-name'>"+p.name+"</div>"+
         (tieneEspecial?"<div style='font-size:0.8rem;color:var(--text-muted);text-decoration:line-through'>Q"+p.price.toFixed(2)+"</div>":"")+
         "<div class='cart-item-price'>Q"+pu.toFixed(2)+" c/u</div>"+
-        (enFardo&&uf>0?"<div style='font-size:0.78rem;color:var(--orange);font-weight:700;margin-top:0.15rem'>🎁 FARDO "+uf+"UDS</div>":"")+
-        (enExtra&&ue>0?"<div style='font-size:0.78rem;color:var(--orange);font-weight:700;margin-top:0.15rem'>📦 MAYOR "+ue+"UDS</div>":"")+
-        (enDocena?"<div style='font-size:0.78rem;color:var(--orange);font-weight:700;margin-top:0.15rem'>💵 DOCENA</div>":"")+
-        (enMediaDocena?"<div style='font-size:0.78rem;color:var(--orange);font-weight:700;margin-top:0.15rem'>💵 ½ DOCENA</div>":"")+
+        (enFardo&&uf>0?"<div class='tm-tag tm-fardo'>🎁 FARDO "+uf+"UDS</div>":"")+
+        (enExtra&&ue>0?"<div class='tm-tag tm-mayor'>📦 MAYOR "+ue+"UDS</div>":"")+
+        (enDocena?"<div class='tm-tag tm-docena'>💵 DOCENA</div>":"")+
+        (enMediaDocena?"<div class='tm-tag tm-media_docena'>💵 ½ DOCENA</div>":"")+
         nextTip+
         "<div class='qty-controls'>"+
           "<button class='qty-btn' onclick='changeQty("+p.id+",-1)'>−</button>"+
@@ -2124,7 +2143,7 @@ function renderCart(){
   sumEl.innerHTML="<div class='cart-summary'>"+
     "<div style='color:var(--text-muted);font-size:0.9rem;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;'>"+
       "Total "+tipoLabel+
-      (esMayoreo?"<span style='margin-left:0.5rem;background:var(--orange);color:#fff;border-radius:100px;padding:0.15rem 0.6rem;font-size:0.8rem;'>"+tipoIcon+" "+tipoLabel+"</span>":"")+
+      (esMayoreo?"<span class='tm-"+mayoreoTipo+"' style='margin-left:0.5rem;background:var(--tm,var(--orange));color:var(--tmt,#fff);border-radius:100px;padding:0.15rem 0.6rem;font-size:0.8rem;'>"+tipoIcon+" "+tipoLabel+"</span>":"")+
     "</div>"+
     (esMayoreo&&total<totalPub?"<div style='font-size:0.95rem;color:var(--text-muted);text-decoration:line-through'>Q"+totalPub.toFixed(2)+" normal</div>":"")+
     "<div class='cart-total' style='"+(esMayoreo?"color:var(--orange)":"")+"'>Q"+total.toFixed(2)+"</div>"+
@@ -2160,7 +2179,7 @@ function renderCart(){
       sb.style.display="grid";
       Object.entries(MAYOREO_SUB_TIPOS).forEach(([k,v])=>{
         const b=document.createElement("button");
-        b.className="mayoreo-tipo-btn"+(mayoreoTipo===k?" active":"");
+        b.className="mayoreo-tipo-btn tm-"+k+(mayoreoTipo===k?" active":"");
         b.style.cssText="font-size:0.85rem;padding:0.5rem 0.3rem;";
         b.onclick=()=>setMayoreoTipo(k);
         b.innerHTML=v.icon+" "+v.label;
@@ -3454,7 +3473,7 @@ function openProductDetail(id) {
 
   const badge = document.getElementById("pdBadge2");
   if (tieneOferta) badge.innerHTML = "<span class='pd-badge2' style='background:var(--red-soft);color:var(--red)'>🏷️ OFERTA</span>";
-  else if (tieneEspecial) badge.innerHTML = "<span class='pd-badge2' style='background:#fff3cd;color:#92400e'>"+(({...PRECIO_TIPOS,...MAYOREO_SUB_TIPOS})[mayoreoTipo]||{icon:'🏪',label:'Mayoristas'}).icon+" "+(({...PRECIO_TIPOS,...MAYOREO_SUB_TIPOS})[mayoreoTipo]||{icon:'🏪',label:'Mayoristas'}).label+"</span>";
+  else if (tieneEspecial) badge.innerHTML = "<span class='pd-badge2 tm-"+mayoreoTipo+"' style='background:var(--tm,#fff3cd);color:var(--tmt,#92400e)'>"+(({...PRECIO_TIPOS,...MAYOREO_SUB_TIPOS})[mayoreoTipo]||{icon:'🏪',label:'Mayoristas'}).icon+" "+(({...PRECIO_TIPOS,...MAYOREO_SUB_TIPOS})[mayoreoTipo]||{icon:'🏪',label:'Mayoristas'}).label+"</span>";
   else badge.innerHTML = "";
 
   document.getElementById("pdName2").textContent = p.name;
