@@ -591,10 +591,10 @@ setInterval(() => {
 :root {
   --dark: #0f172a;
   --dark-soft: #1e293b;
-  --accent: #049E0D;
-  --accent2: #088202;
-  --gradient-primary: linear-gradient(135deg, #049E0D 0%, #32FF00 50%, #088202 100%);
-  --gradient-secondary: linear-gradient(135deg, #049E0D 0%, #32FF00 50%, #088202 100%);
+  --accent: #111827;
+  --accent2: #374151;
+  --gradient-primary: linear-gradient(135deg, #111827 0%, #374151 100%);
+  --gradient-secondary: linear-gradient(135deg, #111827 0%, #374151 100%);
   --bg: #f8fafc;
   --surface: #ffffff;
   --border: #e2e8f0;
@@ -630,6 +630,7 @@ h1, h2, h3, h4, .section-title, .nav-logo { font-family: "Plus Jakarta Sans", sa
 .nav-links::-webkit-scrollbar { display: none; }
 .nav-btn { background: #f8fafc; border: 1px solid transparent; color: var(--dark-soft); font-family: "Inter", sans-serif; font-size: 0.9rem; font-weight: 600; width: 46px; height: 46px; padding: 0; border-radius: 14px; cursor: pointer; white-space: nowrap; position: relative; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .nav-emoji { font-size: 1.35rem; line-height: 1; display: block; }
+.nav-ic-shop .nav-emoji{color:var(--ic-shop,currentColor)}.nav-ic-cart .nav-emoji{color:var(--ic-cart,currentColor)}.nav-ic-track .nav-emoji{color:var(--ic-track,currentColor)}.nav-ic-account .nav-emoji{color:var(--ic-account,currentColor)}
 .nav-btn::after { content: attr(title); position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%) translateY(-4px); background: var(--dark); color: #fff; font-size: 0.7rem; font-weight: 700; padding: 0.35rem 0.7rem; border-radius: 8px; white-space: nowrap; opacity: 0; pointer-events: none; transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.2); z-index: 10; }
 .nav-btn:hover::after { opacity: 1; transform: translateX(-50%) translateY(0); }
 .nav-btn:hover { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
@@ -1211,19 +1212,19 @@ html.grad-mode .add-cart-btn,html.grad-mode .btn-primary,html.grad-mode .btn-sav
     <span id="storeNameEl">DS DISTRIBUIDORA SAN FRANCISCO NO.2</span>
   </div>
   <div class="nav-links">
-    <button class="nav-btn active" onclick="showPage('shop')" title="Tienda" aria-label="Tienda">
+    <button class="nav-btn nav-ic-shop active" onclick="showPage('shop')" title="Tienda" aria-label="Tienda">
       <span class="nav-emoji">🏬</span>
     </button>
-    <button class="nav-btn" onclick="showPage('cart')" title="Carrito" aria-label="Carrito">
+    <button class="nav-btn nav-ic-cart" onclick="showPage('cart')" title="Carrito" aria-label="Carrito">
       <span class="nav-emoji">🛒</span>
       <span class="cart-badge" id="cartBadge" style="display:none">0</span>
     </button>
-    <button class="nav-btn" onclick="showPage('track')" title="Pedidos" aria-label="Pedidos">
+    <button class="nav-btn nav-ic-track" onclick="showPage('track')" title="Pedidos" aria-label="Pedidos">
       <span class="nav-emoji">🚚</span>
     </button>
     
     
-    <button class="nav-btn" id="clientNavBtn" onclick="showPage('client-login')" style="display:flex;align-items:center;justify-content:center" title="Mi Cuenta" aria-label="Mi Cuenta">
+    <button class="nav-btn nav-ic-account" id="clientNavBtn" onclick="showPage('client-login')" style="display:flex;align-items:center;justify-content:center" title="Mi Cuenta" aria-label="Mi Cuenta">
       <span id="clientNavAvatar" style="display:none;width:22px;height:22px;border-radius:50%;object-fit:cover;overflow:hidden;background:var(--accent);color:#fff;font-size:0.7rem;font-weight:800;align-items:center;justify-content:center;flex-shrink:0"></span>
       <span id="clientNavIcon" class="nav-emoji">👤</span>
       <span id="clientNavLabel" style="display:none">Mi Cuenta</span>
@@ -1415,8 +1416,8 @@ let storeSettings={name:"DS DISTRIBUIDORA SAN FRANCISCO NO.2",desc:"Los mejores 
     surface:"#ffffff",
     dark:"#0f172a",
     textMuted:"#64748b",
-    accent:"#049E0D",
-    accent2:"#088202",
+    accent:"#111827",
+    accent2:"#374151",
     neonEnabled:false,
     customPalettes:[]
   },
@@ -1626,7 +1627,7 @@ function applyStoreSettings(){
 }
 
 // ── Apariencia / colores ───────────────────────────────────────
-const THEME_DEFAULTS={bg:"#f8fafc",surface:"#ffffff",dark:"#0f172a",textMuted:"#64748b",accent:"#049E0D",accent2:"#088202",bgAlpha:100,surfaceAlpha:100,darkAlpha:100,textMutedAlpha:100,accentAlpha:100,accent2Alpha:100,neonEnabled:false,customPalettes:[]};
+const THEME_DEFAULTS={bg:"#f8fafc",surface:"#ffffff",dark:"#0f172a",textMuted:"#64748b",accent:"#111827",accent2:"#374151",bgAlpha:100,surfaceAlpha:100,darkAlpha:100,textMutedAlpha:100,accentAlpha:100,accent2Alpha:100,neonEnabled:false,customPalettes:[]};
 
 function hexToRgba(hex,alphaPercent){
   let h=(hex||"#000000").replace("#","");
@@ -1646,19 +1647,6 @@ function setFieldTransparent(rangeId,labelId){
   if(r){ r.value=0; onAlphaInput(rangeId,labelId); previewTheme(); }
 }
 
-const NEON_PALETTES=[
-  {id:"neonVerde",   label:"Neón Verde",   swatch:"#39FF14", theme:{bg:"#0a0e0a",surface:"#111811",dark:"#eafff0",textMuted:"#8fdba0",accent:"#39FF14",accent2:"#00c853"}},
-  {id:"neonRosa",    label:"Neón Rosa",    swatch:"#FF10F0", theme:{bg:"#12060f",surface:"#1a0a17",dark:"#ffe6f7",textMuted:"#e59ac9",accent:"#FF10F0",accent2:"#ff477e"}},
-  {id:"neonAzul",    label:"Neón Azul",    swatch:"#00E5FF", theme:{bg:"#04070f",surface:"#0a1122",dark:"#e6f4ff",textMuted:"#8ab4e0",accent:"#00E5FF",accent2:"#2979FF"}},
-  {id:"neonMorado",  label:"Neón Morado",  swatch:"#B026FF", theme:{bg:"#0c0714",surface:"#150c22",dark:"#f0e6ff",textMuted:"#b79ae0",accent:"#B026FF",accent2:"#7b2ff7"}},
-  {id:"neonNaranja", label:"Neón Naranja", swatch:"#FF6B00", theme:{bg:"#120a04",surface:"#1c1208",dark:"#fff2e0",textMuted:"#e0b58a",accent:"#FF6B00",accent2:"#FF9500"}},
-  {id:"neonAmarillo",label:"Neón Amarillo",swatch:"#F5FF00", theme:{bg:"#0f0f04",surface:"#181808",dark:"#fffbe0",textMuted:"#e0d98a",accent:"#F5FF00",accent2:"#CFFF00"}},
-  {id:"neonRojo",    label:"Neón Rojo",    swatch:"#FF0044", theme:{bg:"#12040a",surface:"#1c0810",dark:"#ffe6ec",textMuted:"#e08aa0",accent:"#FF0044",accent2:"#FF3366"}},
-  {id:"neonCian",    label:"Neón Cian",    swatch:"#00FFF0", theme:{bg:"#03100f",surface:"#081a18",dark:"#e0fffb",textMuted:"#8ae0d8",accent:"#00FFF0",accent2:"#00D9FF"}},
-  {id:"neonLima",    label:"Neón Lima",    swatch:"#CCFF00", theme:{bg:"#0a1004",surface:"#111a08",dark:"#f5ffe0",textMuted:"#c4e08a",accent:"#CCFF00",accent2:"#AEEA00"}},
-  {id:"neonBlanco",  label:"Neón Blanco",  swatch:"#FFFFFF", theme:{bg:"#050505",surface:"#0f0f0f",dark:"#ffffff",textMuted:"#c0c0c0",accent:"#FFFFFF",accent2:"#E0E0E0"}}
-];
-
 function getCustomPalettes(){
   return (storeSettings.theme && storeSettings.theme.customPalettes) || [];
 }
@@ -1666,13 +1654,6 @@ function getCustomPalettes(){
 function renderNeonPalettes(){
   const row=document.getElementById("neonPaletteRow");
   if(!row) return;
-  const presetHtml=NEON_PALETTES.map(p=>`
-    <button type="button" onclick="applyNeonPalette('${p.id}')" title="${p.label}"
-      style="display:flex;flex-direction:column;align-items:center;gap:0.4rem;background:none;border:none;cursor:pointer;font-family:inherit;padding:0.3rem">
-      <span style="width:34px;height:34px;border-radius:50%;display:block;background:${p.swatch};box-shadow:0 0 10px ${p.swatch},0 0 2px rgba(0,0,0,0.3);border:2px solid #fff;outline:1px solid var(--border)"></span>
-      <span style="font-size:0.72rem;font-weight:600;color:var(--text-muted)">${p.label}</span>
-    </button>
-  `).join("");
   const customHtml=getCustomPalettes().map(p=>`
     <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:0.4rem;padding:0.3rem">
       <button type="button" onclick="applyCustomPalette('${p.id}')" title="${p.label}" style="background:none;border:none;cursor:pointer;font-family:inherit;padding:0;display:flex;flex-direction:column;align-items:center;gap:0.4rem">
@@ -1683,14 +1664,7 @@ function renderNeonPalettes(){
         style="position:absolute;top:-4px;right:-2px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;border:none;font-size:0.7rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center">×</button>
     </div>
   `).join("");
-  row.innerHTML=presetHtml+customHtml;
-}
-
-function applyNeonPalette(id){
-  const p=NEON_PALETTES.find(x=>x.id===id);
-  if(!p) return;
-  fillThemeInputsFrom(p.theme);
-  previewTheme();
+  row.innerHTML=customHtml||"<span style=\"font-size:0.8rem;color:var(--text-muted)\">Aún no has guardado paletas.</span>";
 }
 
 function applyCustomPalette(id){
@@ -1712,7 +1686,7 @@ function fillThemeInputsFrom(t){
   setAlpha("themeAccentAlpha","themeAccentAlphaLabel",t.accentAlpha);
   setAlpha("themeAccent2Alpha","themeAccent2AlphaLabel",t.accent2Alpha);
   const neonChk=document.getElementById("themeNeonEnabled");
-  if(neonChk) neonChk.checked=true;
+  if(neonChk) neonChk.checked=!!t.neonEnabled;
 }
 
 function saveCustomPalette(){
@@ -1727,6 +1701,7 @@ function saveCustomPalette(){
     bgAlpha:ga("themeBgAlpha"),surfaceAlpha:ga("themeSurfaceAlpha"),darkAlpha:ga("themeDarkAlpha"),
     textMutedAlpha:ga("themeTextMutedAlpha"),accentAlpha:ga("themeAccentAlpha"),accent2Alpha:ga("themeAccent2Alpha")
   };
+  theme.neonEnabled=!!(document.getElementById("themeNeonEnabled")||{}).checked;
   if(!storeSettings.theme) storeSettings.theme={};
   if(!storeSettings.theme.customPalettes) storeSettings.theme.customPalettes=[];
   storeSettings.theme.customPalettes.push({ id:"custom_"+Date.now(), label:name, swatch:theme.accent, theme });
@@ -1750,8 +1725,10 @@ function getLabel(k){const d=LABEL_DEF[k];return Object.assign({c1:d[1],c2:d[2],
 function labelBg(v){return v.grad?`linear-gradient(135deg, ${v.c1}, ${v.c2})`:v.c1;}
 function labelFg(v){const l=c=>{const n=parseInt(c.slice(1),16);return .299*(n>>16)+.587*(n>>8&255)+.114*(n&255);};return (v.grad?(l(v.c1)+l(v.c2))/2:l(v.c1))>150?"#1f1300":"#ffffff";}
 function applyLabelColors(){const r=document.documentElement.style;Object.keys(LABEL_DEF).forEach(k=>{const v=getLabel(k);r.setProperty("--lb-"+k,labelBg(v));r.setProperty("--lb-"+k+"-t",labelFg(v));});}
+function applyNavIconColors(){const r=document.documentElement.style,c=(storeSettings&&storeSettings.navIconColors)||{};["shop","cart","track","account"].forEach(k=>{if(/^#[0-9a-f]{3,8}$/i.test(c[k]||""))r.setProperty("--ic-"+k,c[k]);else r.removeProperty("--ic-"+k);});}
 function applyTheme(theme){
   applyLabelColors();
+  applyNavIconColors();
   const t=Object.assign({},THEME_DEFAULTS,storeSettings.theme||{},theme||{});
   const bg=hexToRgba(t.bg,t.bgAlpha), surface=hexToRgba(t.surface,t.surfaceAlpha), dark=hexToRgba(t.dark,t.darkAlpha),
         textMuted=hexToRgba(t.textMuted,t.textMutedAlpha), accent=hexToRgba(t.accent,t.accentAlpha), accent2=hexToRgba(t.accent2,t.accent2Alpha);
