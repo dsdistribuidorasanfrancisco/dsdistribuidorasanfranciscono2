@@ -11,6 +11,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<script>
+// ── Vendedores: guarda el código del link ?v=CODIGO ──
+(function(){try{var v=new URLSearchParams(location.search).get("v");
+if(v){v=v.toUpperCase().replace(/[^A-Z0-9_-]/g,"").slice(0,20);if(v)localStorage.setItem("ds_seller",v);}}catch(e){}})();
+window.getSellerCode=function(){try{return localStorage.getItem("ds_seller")||null;}catch(e){return null;}};
+</script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getDatabase, ref, onValue, set, push, update, remove, get }
@@ -189,6 +195,17 @@ window._fb = {
         trackingGuia: "", trackingNote: "", trackingUrl: ""
       });
     } catch (e) { console.warn("tracking:", e.message); }
+    // Copia para el vendedor (solo lo necesario, sin teléfono ni dirección)
+    if (order.sellerCode) {
+      try {
+        await set(ref(db, "sellerOrders/" + order.sellerCode + "/" + newRef.key), {
+          id: order.id, date: order.date, status: order.status, subtotal: order.subtotal || 0, total: order.total,
+          customer: { name: (order.customer && order.customer.name) || "", dept: (order.customer && order.customer.dept) || "", mun: (order.customer && order.customer.mun) || "" },
+          items: (order.items || []).map(i => ({ name: i.name, qty: i.qty, price: i.price })),
+          trackingGuia: "", trackingNote: ""
+        });
+      } catch (e) { console.warn("vendedor:", e.message); }
+    }
     // Copia del pedido en la cuenta del cliente
     if (order.customerUid) {
       try { await set(ref(db, "customers/" + order.customerUid + "/orders/" + newRef.key), data); } catch (e) { console.warn("cliente:", e.message); }
@@ -202,6 +219,7 @@ window._fb = {
     up["orders/" + o._key] = null;
     up["tracking/" + o.id] = null;
     if (o.customerUid) up["customers/" + o.customerUid + "/orders/" + o._key] = null;
+    if (o.sellerCode) up["sellerOrders/" + o.sellerCode + "/" + o._key] = null;
     const newStock = {};
     if (o.restore !== false) {
       const back = {};
@@ -266,6 +284,14 @@ window._fb = {
         trackingGuia: o.trackingGuia || "", trackingNote: o.trackingNote || "", trackingUrl: o.trackingUrl || ""
       };
       if (o.customerUid) { const { _key, ...d } = o; up["customers/" + o.customerUid + "/orders/" + o._key] = d; }
+      if (o.sellerCode) {
+        up["sellerOrders/" + o.sellerCode + "/" + o._key] = {
+          id: o.id, date: o.date, status: o.status, subtotal: o.subtotal || 0, total: o.total,
+          customer: { name: (o.customer && o.customer.name) || "", dept: (o.customer && o.customer.dept) || "", mun: (o.customer && o.customer.mun) || "" },
+          items: (o.items || []).map(i => ({ name: i.name, qty: i.qty, price: i.price })),
+          trackingGuia: o.trackingGuia || "", trackingNote: o.trackingNote || ""
+        };
+      }
     });
     const cs = await get(ref(db, "meta/orderCounter"));
     const cur = cs.val();
@@ -281,6 +307,7 @@ window._fb = {
     up["orders/" + key + "/status"] = status;
     if (o && o.id) up["tracking/" + o.id + "/status"] = status;
     if (o && o.customerUid) up["customers/" + o.customerUid + "/orders/" + key + "/status"] = status;
+    if (o && o.sellerCode) up["sellerOrders/" + o.sellerCode + "/" + key + "/status"] = status;
     await update(ref(db), up);
   },
   updateOrderTracking: async (key, data, o) => {
@@ -290,6 +317,7 @@ window._fb = {
       up["orders/" + key + "/" + k] = v;
       if (o && o.id) up["tracking/" + o.id + "/" + k] = v;
       if (o && o.customerUid) up["customers/" + o.customerUid + "/orders/" + key + "/" + k] = v;
+      if (o && o.sellerCode && k !== "trackingUrl") up["sellerOrders/" + o.sellerCode + "/" + key + "/" + k] = v;
     });
     await update(ref(db), up);
   },
@@ -1037,6 +1065,11 @@ h1, h2, h3, h4, .section-title, .nav-logo { font-family: "Plus Jakarta Sans", sa
 .auth-title { font-weight: 800; font-size: 1.15rem; text-align: center; margin: 0.4rem 0 1rem; }
 .auth-back { display: block; text-align: center; margin-top: 0.8rem; color: var(--accent); font-weight: 700; cursor: pointer; font-size: 0.9rem; }
 .auth-hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.3rem; }
+/* Campo de contraseña con ojo mostrar/ocultar */
+.pass-wrap { position: relative; display: block; }
+.pass-wrap input { width: 100%; box-sizing: border-box; padding-right: 3rem; }
+.pass-eye { position: absolute; top: 50%; right: 0.45rem; transform: translateY(-50%); background: none; border: none; padding: 0.4rem; cursor: pointer; color: var(--text-muted); display: flex; align-items: center; justify-content: center; line-height: 1; -webkit-tap-highlight-color: transparent; }
+.pass-eye:hover, .pass-eye:focus-visible { color: var(--accent); outline: none; }
 .danger-zone { margin-top: 2rem; padding-top: 1.2rem; border-top: 1px dashed rgba(220,38,38,0.4); }
 .danger-zone h4 { color: #dc2626; margin: 0 0 0.4rem; }
 .danger-zone p { font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin: 0 0 0.8rem; }
@@ -2312,7 +2345,7 @@ async function placeOrder(){
   const order={id:_oid,date:new Date().toISOString(),status:"Pendiente",subtotal,shipping,total,
     payment:{key:selectedPayment.key,label:selectedPayment.label,icon:selectedPayment.icon},
     pickupStore:pickupStore?{id:pickupStore.id,nombre:pickupStore.nombre,direccion:pickupStore.direccion}:null,
-    customer:{name,firstName:buyerType==="persona"?firstName:"",lastName:buyerType==="persona"?lastName:"",business:buyerType==="negocio"?business:"",tipo:buyerType,contact,dept,mun,address,notes},items,mayoreoTipo:mayoreoTipo||null};
+    customer:{name,firstName:buyerType==="persona"?firstName:"",lastName:buyerType==="persona"?lastName:"",business:buyerType==="negocio"?business:"",tipo:buyerType,contact,dept,mun,address,notes},items,mayoreoTipo:mayoreoTipo||null,sellerCode:(window.getSellerCode&&window.getSellerCode())||null};
   if(typeof _client!=="undefined" && _client) order.customerUid=_client.uid;
   orders.push(order);
   localStorage.setItem("lx_orders",JSON.stringify(orders));
@@ -3986,7 +4019,8 @@ function downloadAldeaTemplate(){
         <div class="form-group"><label>Nombre completo</label><input type="text" id="clientRegName" placeholder="Tu nombre"></div>
         <div class="form-group"><label>Nombre de usuario</label><input type="text" id="clientRegUser" placeholder="ej: juan_perez" autocapitalize="none" autocomplete="username"><div class="auth-hint">Con este nombre podrás iniciar sesión después. 3 a 20 letras, números, guion o guion bajo.</div></div>
         <div class="form-group"><label>Correo electrónico</label><input type="email" id="clientRegEmail" placeholder="tu@correo.com"></div>
-        <div class="form-group"><label>Contraseña</label><input type="password" id="clientRegPass" placeholder="Mínimo 6 caracteres"></div>
+        <div class="form-group"><label>Contraseña</label><div class="pass-wrap"><input type="password" id="clientRegPass" placeholder="Mínimo 6 caracteres" autocomplete="new-password"><button type="button" class="pass-eye" onclick="togglePassVis(this)" aria-label="Mostrar contraseña" title="Mostrar / ocultar contraseña"><svg class="eye-open" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-shut" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div></div>
+        <div class="form-group"><label>Confirmar contraseña</label><div class="pass-wrap"><input type="password" id="clientRegPass2" placeholder="Escribe la contraseña otra vez" autocomplete="new-password"><button type="button" class="pass-eye" onclick="togglePassVis(this)" aria-label="Mostrar contraseña" title="Mostrar / ocultar contraseña"><svg class="eye-open" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-shut" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div></div>
         <button class="btn btn-primary" style="width:100%" onclick="clientRegister_do()">Crear Cuenta</button>
         <a class="auth-back" onclick="showAuthView('register')">← Volver</a>
       </div>
@@ -4308,10 +4342,12 @@ async function clientRegister_do() {
   const username = _normUser(document.getElementById("clientRegUser").value);
   const email = document.getElementById("clientRegEmail").value.trim();
   const pass  = document.getElementById("clientRegPass").value;
+  const pass2 = document.getElementById("clientRegPass2").value;
   if (!name)  { setClientError("Ingresa tu nombre."); return; }
   if (!_validUser(username)) { setClientError("El nombre de usuario debe tener de 3 a 20 letras, números, guion o guion bajo (sin espacios)."); return; }
   if (!email) { setClientError("Ingresa tu correo."); return; }
   if (pass.length < 6) { setClientError("La contraseña debe tener al menos 6 caracteres."); return; }
+  if (pass !== pass2) { setClientError("Las contraseñas no coinciden. Escríbelas igual en ambos campos."); return; }
   setClientError("");
   const res = await window._clientAuth.register(email, pass, name, username);
   if (res.ok) {
@@ -4335,6 +4371,17 @@ async function clientRegister_do() {
     const code = res.code || ((res.err || "").match(/\(([^)]+)\)/)?.[1]) || "";
     setClientError(msgs[code] || "Error al crear la cuenta.");
   }
+}
+
+// Mostrar / ocultar contraseña (ojo abierto = oculta, al presionar se muestra y el ojo se cierra)
+function togglePassVis(btn) {
+  const input = btn.parentElement.querySelector("input");
+  if (!input) return;
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  btn.querySelector(".eye-open").style.display = show ? "none" : "";
+  btn.querySelector(".eye-shut").style.display = show ? "" : "none";
+  btn.setAttribute("aria-label", show ? "Ocultar contraseña" : "Mostrar contraseña");
 }
 
 async function clientLoginGoogle() {
@@ -4691,7 +4738,7 @@ function _myOrdersSave(m){ try{ localStorage.setItem("lx_my_orders",JSON.stringi
 function rememberMyOrder(o,key){
   if(!o||!o.id||!key) return;
   const m=_myOrdersLoad(), prev=m[o.id]||{};
-  m[o.id]={ key:key, customerUid:o.customerUid||prev.customerUid||"", payKey:(o.payment&&o.payment.key)||prev.payKey||"",
+  m[o.id]={ key:key, customerUid:o.customerUid||prev.customerUid||"", sellerCode:o.sellerCode||prev.sellerCode||"", payKey:(o.payment&&o.payment.key)||prev.payKey||"",
     voucher:o.comprobante||prev.voucher||"", items:(o.items||[]).map(function(i){return {id:i.id,qty:i.qty};}) };
   _myOrdersSave(m);
 }
@@ -4724,7 +4771,7 @@ async function cancelMyOrder(id,ev){
   const items=(mo.items||[]).map(function(i){ const p=products.find(function(x){return x.id===i.id;}); return {id:i.id,qty:i.qty,pkey:(p&&p._key)||null}; });
   let _ns=null;
   try{
-    _ns=await window._fb.cancelOrder({id:Number(id),_key:mo.key,customerUid:mo.customerUid||"",items:items,restore:true});
+    _ns=await window._fb.cancelOrder({id:Number(id),_key:mo.key,customerUid:mo.customerUid||"",sellerCode:mo.sellerCode||"",items:items,restore:true});
   }catch(e){
     console.warn("cancelOrder:",e);
     toast("No se pudo cancelar. Si el pedido ya está en proceso, comunícate con la tienda.","error"); return;
@@ -4865,7 +4912,7 @@ async function adminDeleteOrder(id){
   const items=(o.items||[]).map(function(i){ const p=products.find(function(x){return x.id===i.id;}); return {id:i.id,qty:i.qty,pkey:(p&&p._key)||null}; });
   let _ns=null;
   try{
-    _ns=await window._fb.cancelOrder({id:o.id,_key:o._key,customerUid:o.customerUid||"",items:items,restore:restore});
+    _ns=await window._fb.cancelOrder({id:o.id,_key:o._key,customerUid:o.customerUid||"",sellerCode:o.sellerCode||"",items:items,restore:restore});
   }catch(e){ console.warn("deleteOrder:",e); toast("No se pudo eliminar el pedido","error"); return; }
   if(restore){
     _applyRestoredStock(items,_ns);
